@@ -56,7 +56,7 @@ The Go test workflow provisions a disposable PostgreSQL 16 service and sets `TES
 
 ```bash
 cd frontend
-npm ci
+npm install
 npm run dev
 ```
 

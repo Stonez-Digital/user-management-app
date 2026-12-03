@@ -237,6 +237,28 @@ func TestBulkImportWorkerTwoSchoolRLSAcceptance(t *testing.T) {
 		t.Fatalf("verify installed tenant RLS policies: %v", err)
 	}
 
+	// The verifier must reject a parent-role membership granted directly to
+	// the processing group, even when worker login memberships are valid.
+	groupParentRole := "bi_accept_group_parent_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	if err := admin.Exec("CREATE ROLE " + groupParentRole + " NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOBYPASSRLS").Error; err != nil {
+		t.Fatalf("create disposable processing-group parent role: %v", err)
+	}
+	if err := admin.Exec("GRANT " + groupParentRole + " TO " + processGroup).Error; err != nil {
+		t.Fatalf("grant unexpected parent role to processing group: %v", err)
+	}
+	if err := verifyTenantPolicies(); err == nil {
+		t.Fatal("tenant RLS verifier accepted an inherited parent-role membership on the processing group")
+	}
+	if err := admin.Exec("REVOKE " + groupParentRole + " FROM " + processGroup).Error; err != nil {
+		t.Fatalf("revoke unexpected processing-group parent role: %v", err)
+	}
+	if err := admin.Exec("DROP ROLE " + groupParentRole).Error; err != nil {
+		t.Fatalf("drop disposable processing-group parent role: %v", err)
+	}
+	if err := verifyTenantPolicies(); err != nil {
+		t.Fatalf("verify tenant RLS after parent-role membership cleanup: %v", err)
+	}
+
 	type tableFixture struct {
 		name string
 		model any

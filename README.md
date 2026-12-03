@@ -4,6 +4,10 @@ A full-stack, multi-school school management platform developed by **Stonez Digi
 
 The project has evolved from a Go-based user-management application into a **multi-tenant School Management SaaS foundation** with production infrastructure, tenant isolation, academic workflows, finance, portals, communication, and automated quality controls.
 
+## Internship reviewer guide
+
+For a focused architecture walkthrough, candidate-attributed contribution links, local test commands, CI guidance, and production-data safety boundaries, see [docs/INTERNSHIP-REVIEW.md](docs/INTERNSHIP-REVIEW.md).
+
 ## Current Product Level
 
 **Current stage: Production Hardening / Pilot-Readiness**

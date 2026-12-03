@@ -20,6 +20,16 @@ BEGIN
         RAISE EXCEPTION 'verified context function is missing or inaccessible';
     END IF;
 
+    -- The processing group itself must remain a leaf role. Worker logins
+    -- may be members of this group, but it must not inherit parent-role rights.
+    IF EXISTS (
+        SELECT 1
+          FROM pg_auth_members
+         WHERE member = v_role
+    ) THEN
+        RAISE EXCEPTION 'processing group inherits an unexpected parent role';
+    END IF;
+
     IF EXISTS (
         SELECT 1
           FROM pg_auth_members membership

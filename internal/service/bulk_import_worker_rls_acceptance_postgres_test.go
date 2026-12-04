@@ -252,6 +252,20 @@ func TestBulkImportWorkerTwoSchoolRLSAcceptance(t *testing.T) {
 		t.Fatalf("verify tenant RLS after restoring NOBYPASSRLS: %v", err)
 	}
 
+	// The verifier must reject unexpected column-level REFERENCES grants.
+	if err := admin.Exec("GRANT REFERENCES (id) ON TABLE " + schema + ".users TO " + processGroup).Error; err != nil {
+		t.Fatalf("grant temporary column REFERENCES for verifier regression: %v", err)
+	}
+	if err := verifyTenantPolicies(); err == nil {
+		t.Fatal("tenant RLS verifier accepted an unexpected column REFERENCES privilege")
+	}
+	if err := admin.Exec("REVOKE REFERENCES (id) ON TABLE " + schema + ".users FROM " + processGroup).Error; err != nil {
+		t.Fatalf("revoke temporary column REFERENCES regression: %v", err)
+	}
+	if err := verifyTenantPolicies(); err != nil {
+		t.Fatalf("verify tenant RLS after removing column REFERENCES grant: %v", err)
+	}
+
 	// The verifier must reject a parent-role membership granted directly to
 	// the processing group, even when worker login memberships are valid.
 	groupParentRole := "bi_accept_group_parent_" + strings.ReplaceAll(uuid.NewString(), "-", "")

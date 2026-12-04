@@ -14,6 +14,14 @@ DECLARE
 BEGIN
     SELECT oid INTO v_role FROM pg_roles WHERE rolname = 'stonez_bulk_process_group';
     IF v_role IS NULL THEN RAISE EXCEPTION 'missing stonez_bulk_process_group'; END IF;
+    IF EXISTS (
+        SELECT 1 FROM pg_roles
+         WHERE oid = v_role
+           AND (rolcanlogin OR rolsuper OR rolbypassrls OR rolcreatedb
+                OR rolcreaterole OR NOT rolinherit)
+    ) THEN
+        RAISE EXCEPTION 'processing group role attributes are unsafe';
+    END IF;
     IF to_regprocedure('stonez_internal.current_bulk_import_context()') IS NULL
        OR NOT has_function_privilege('stonez_bulk_process_group',
            'stonez_internal.current_bulk_import_context()', 'EXECUTE') THEN
@@ -104,6 +112,9 @@ BEGIN
             END IF;
             IF has_column_privilege('stonez_bulk_process_group', format('public.%I',v_table), v_column, 'UPDATE') THEN
                 RAISE EXCEPTION 'unexpected column UPDATE privilege on public.%.%', v_table, v_column;
+            END IF;
+            IF has_column_privilege('stonez_bulk_process_group', format('public.%I',v_table), v_column, 'REFERENCES') THEN
+                RAISE EXCEPTION 'unexpected column REFERENCES privilege on public.%.%', v_table, v_column;
             END IF;
         END LOOP;
         -- Normalize whitespace and grouping parentheses before matching the complete expression.

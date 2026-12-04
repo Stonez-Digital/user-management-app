@@ -237,6 +237,21 @@ func TestBulkImportWorkerTwoSchoolRLSAcceptance(t *testing.T) {
 		t.Fatalf("verify installed tenant RLS policies: %v", err)
 	}
 
+	// The read-only verifier must fail closed if the processing group is
+	// altered after installation to bypass row-level security.
+	if err := admin.Exec("ALTER ROLE " + processGroup + " BYPASSRLS").Error; err != nil {
+		t.Fatalf("temporarily enable BYPASSRLS for verifier regression: %v", err)
+	}
+	if err := verifyTenantPolicies(); err == nil {
+		t.Fatal("tenant RLS verifier accepted a processing group with BYPASSRLS")
+	}
+	if err := admin.Exec("ALTER ROLE " + processGroup + " NOBYPASSRLS").Error; err != nil {
+		t.Fatalf("restore processing group NOBYPASSRLS: %v", err)
+	}
+	if err := verifyTenantPolicies(); err != nil {
+		t.Fatalf("verify tenant RLS after restoring NOBYPASSRLS: %v", err)
+	}
+
 	// The verifier must reject a parent-role membership granted directly to
 	// the processing group, even when worker login memberships are valid.
 	groupParentRole := "bi_accept_group_parent_" + strings.ReplaceAll(uuid.NewString(), "-", "")

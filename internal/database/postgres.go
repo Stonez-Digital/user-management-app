@@ -889,6 +889,47 @@ func Migrate(db *gorm.DB) error {
             if err:=tx.AutoMigrate(&models.SchoolRegistrationAssessment{});err!=nil{return err}
             return nil
         }},
+        {Version:49,Name:"school_registration_assessment_tenant_rls_and_immutability",Up:func(tx *gorm.DB) error {
+            if tx.Dialector.Name() != "postgres" {
+                return nil
+            }
+            statements:=[]string{
+                "ALTER TABLE school_registration_assessments ENABLE ROW LEVEL SECURITY",
+                "ALTER TABLE school_registration_assessments FORCE ROW LEVEL SECURITY",
+                "DROP POLICY IF EXISTS school_registration_assessments_tenant_isolation ON school_registration_assessments",
+                `CREATE POLICY school_registration_assessments_tenant_isolation
+                    ON school_registration_assessments
+                    USING (school_id = nullif(current_setting('app.current_school_id', true), '')::uuid)
+                    WITH CHECK (school_id = nullif(current_setting('app.current_school_id', true), '')::uuid)`,
+                `CREATE OR REPLACE FUNCTION public.reject_school_registration_assessment_mutation()
+                    RETURNS trigger
+                    LANGUAGE plpgsql
+                    AS $
+                    BEGIN
+                        RAISE EXCEPTION 'school registration assessments are append-only'
+                            USING ERRCODE = '55000';
+                    END;
+                    $`,
+                "DROP TRIGGER IF EXISTS school_registration_assessments_append_only ON school_registration_assessments",
+                `CREATE TRIGGER school_registration_assessments_append_only
+                    BEFORE UPDATE OR DELETE OR TRUNCATE ON school_registration_assessments
+                    FOR EACH STATEMENT
+                    EXECUTE FUNCTION public.reject_school_registration_assessment_mutation()`,
+                "REVOKE ALL ON TABLE school_registration_assessments FROM PUBLIC",
+                "REVOKE TRUNCATE ON TABLE school_registration_assessments FROM PUBLIC",
+            }
+            for _,statement:=range statements {
+                if err:=tx.Exec(statement).Error;err!=nil{return err}
+            }
+            for _,role:=range []string{"anon","authenticated"} {
+                var exists bool
+                if err:=tx.Raw("SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ?)",role).Scan(&exists).Error;err!=nil{return err}
+                if exists {
+                    if err:=tx.Exec("REVOKE ALL ON TABLE school_registration_assessments FROM "+role).Error;err!=nil{return err}
+                }
+            }
+            return nil
+        }},
     }
     for _,migration:=range migrations{
         var applied Migration

@@ -15,6 +15,11 @@ func schoolAssessmentTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil { t.Fatalf("open sqlite test database: %v", err) }
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatalf("get sqlite test database: %v", err)
+	}
+	sqlDB.SetMaxOpenConns(1)
 	if err := db.AutoMigrate(&models.School{}, &models.SchoolRegistrationAssessment{}); err != nil {
 		t.Fatalf("migrate assessment test database: %v", err)
 	}

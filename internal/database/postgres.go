@@ -857,6 +857,38 @@ func Migrate(db *gorm.DB) error {
             }
             return tx.AutoMigrate(&models.BulkImportJob{})
         }},
+
+        {Version:48,Name:"school_registration_ai_assessments",Up:func(tx *gorm.DB) error {
+            if tx.Dialector.Name()=="postgres" {
+                statements:=[]string{
+                    `CREATE TABLE IF NOT EXISTS school_registration_assessments (
+                        id uuid PRIMARY KEY,
+                        school_id uuid NOT NULL,
+                        assessment_version varchar(40) NOT NULL,
+                        recommendation varchar(40) NOT NULL CHECK (recommendation IN ('ready_for_admin_review','needs_information','manual_review')),
+                        risk_level varchar(20) NOT NULL CHECK (risk_level IN ('low','medium','high')),
+                        completeness_score integer NOT NULL CHECK (completeness_score BETWEEN 0 AND 100),
+                        findings text NOT NULL DEFAULT '[]',
+                        created_at timestamptz NOT NULL DEFAULT now(),
+                        CONSTRAINT school_registration_assessments_school_fk
+                            FOREIGN KEY (school_id) REFERENCES schools(id) ON UPDATE CASCADE ON DELETE RESTRICT
+                    )`,
+                    "CREATE INDEX IF NOT EXISTS idx_school_registration_assessments_school_created ON school_registration_assessments(school_id,created_at DESC)",
+                    "CREATE INDEX IF NOT EXISTS idx_school_registration_assessments_recommendation ON school_registration_assessments(recommendation,created_at DESC)",
+                    "ALTER TABLE school_registration_assessments ENABLE ROW LEVEL SECURITY",
+                    "REVOKE ALL ON TABLE school_registration_assessments FROM PUBLIC",
+                }
+                for _,statement:=range statements { if err:=tx.Exec(statement).Error;err!=nil{return err} }
+                for _,role:=range []string{"anon","authenticated"} {
+                    var exists bool
+                    if err:=tx.Raw("SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ?)",role).Scan(&exists).Error;err!=nil{return err}
+                    if exists { if err:=tx.Exec("REVOKE ALL ON TABLE school_registration_assessments FROM "+role).Error;err!=nil{return err} }
+                }
+                return nil
+            }
+            if err:=tx.AutoMigrate(&models.SchoolRegistrationAssessment{});err!=nil{return err}
+            return nil
+        }},
     }
     for _,migration:=range migrations{
         var applied Migration

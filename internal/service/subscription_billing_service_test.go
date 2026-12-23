@@ -86,6 +86,7 @@ func TestSubscriptionCheckoutAmbiguousInitializationPreservesPendingRecords(t *t
 	db,schoolID,termID:=subscriptionBillingTestDB(t)
 	provider:=&subscriptionBillingFakeProvider{initializeErr:errors.New("provider unavailable")}
 	svc:=NewSubscriptionBillingService(db,provider)
+	svc.now = func() time.Time { return time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC) }
 	checkout,err:=svc.CreateCheckout(schoolID,termID,models.BillingPlanBasic,"admin@school.test","")
 	if !errors.Is(err,ErrSubscriptionPaymentRecoveryRequired){t.Fatalf("expected recoverable checkout state, got %v",err)}
 	if checkout.Payment.Reference == "" || checkout.Payment.Status != models.SubscriptionPaymentPending { t.Fatalf("recovery response must include the pending payment reference: %#v", checkout.Payment) }
@@ -101,6 +102,7 @@ func TestSubscriptionCheckoutRetryReusesSavedAuthorizationURL(t *testing.T) {
 	db, schoolID, termID := subscriptionBillingTestDB(t)
 	provider := &subscriptionBillingFakeProvider{}
 	svc := NewSubscriptionBillingService(db, provider)
+	svc.now = func() time.Time { return time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC) }
 	first, err := svc.CreateCheckout(schoolID, termID, models.BillingPlanBasic, "admin@school.test", "")
 	if err != nil { t.Fatal(err) }
 	second, err := svc.CreateCheckout(schoolID, termID, models.BillingPlanBasic, "admin@school.test", "")
@@ -120,6 +122,7 @@ func TestSubscriptionCheckoutRetryDoesNotReplaceDifferentPendingPlan(t *testing.
 	db, schoolID, termID := subscriptionBillingTestDB(t)
 	provider := &subscriptionBillingFakeProvider{}
 	svc := NewSubscriptionBillingService(db, provider)
+	svc.now = func() time.Time { return time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC) }
 	if _, err := svc.CreateCheckout(schoolID, termID, models.BillingPlanBasic, "admin@school.test", ""); err != nil { t.Fatal(err) }
 	_, err := svc.CreateCheckout(schoolID, termID, models.BillingPlanProfessional, "admin@school.test", "")
 	if !errors.Is(err, ErrSubscriptionPaymentPending) {

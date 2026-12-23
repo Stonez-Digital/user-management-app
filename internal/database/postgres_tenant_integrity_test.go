@@ -44,8 +44,8 @@ func TestPostgresTenantIntegrityMigration(t *testing.T) {
     if err := db.Model(&Migration{}).Count(&migrationCount).Error; err != nil {
         t.Fatal(err)
     }
-    if migrationCount != 47 {
-        t.Fatalf("expected 47 migrations, got %d", migrationCount)
+    if migrationCount != 48 {
+        t.Fatalf("expected 48 migrations, got %d", migrationCount)
     }
 
     // Public Data API roles must not retain table privileges. This specifically
@@ -59,7 +59,7 @@ func TestPostgresTenantIntegrityMigration(t *testing.T) {
         "national_curriculum_levels", "national_curriculum_subjects", "notifications",
         "parent_profiles", "password_reset_tokens", "payments", "refresh_tokens",
         "role_change_audits", "school_advertisements", "school_classes", "school_enquiries",
-        "school_subscriptions", "schools", "sections", "sessions", "student_enrollments",
+        "school_subscriptions", "school_registration_assessments", "schools", "sections", "sessions", "student_enrollments",
         "students", "subjects", "subscription_events", "teacher_assignments",
         "teacher_profiles", "terms", "timetable_entries", "users",
     }
@@ -133,6 +133,9 @@ func TestPostgresTenantIntegrityMigration(t *testing.T) {
     var classSubjectRLSEnabled bool
     if err := db.Raw("SELECT relrowsecurity FROM pg_class WHERE oid = 'class_subjects'::regclass").Scan(&classSubjectRLSEnabled).Error; err != nil { t.Fatal(err) }
     if !classSubjectRLSEnabled { t.Fatal("expected class_subjects RLS to be enabled") }
+    var schoolAssessmentRLSEnabled bool
+    if err := db.Raw("SELECT relrowsecurity FROM pg_class WHERE oid = 'school_registration_assessments'::regclass").Scan(&schoolAssessmentRLSEnabled).Error; err != nil { t.Fatal(err) }
+    if !schoolAssessmentRLSEnabled { t.Fatal("expected school_registration_assessments RLS to be enabled") }
     var curriculumCount int64
     if err := db.Raw("SELECT COUNT(*) FROM national_curricula WHERE code IN ('NG-NERDC-BEC-2025','NG-NERDC-SSEC-2025')").Scan(&curriculumCount).Error; err != nil { t.Fatal(err) }
     if curriculumCount != 2 { t.Fatalf("expected two seeded Nigeria curriculum catalogues, got %d", curriculumCount) }

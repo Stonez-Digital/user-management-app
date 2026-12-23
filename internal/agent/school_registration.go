@@ -93,6 +93,9 @@ func (a *SchoolRegistrationAgent) Assess(ctx context.Context, input SchoolRegist
 	if a == nil || a.provider == nil {
 		return Assessment{}, ErrProviderNotConfigured
 	}
+	if ctx == nil {
+		return Assessment{}, errors.New("school registration agent requires a context")
+	}
 	if err := validateInput(input); err != nil {
 		return Assessment{}, err
 	}

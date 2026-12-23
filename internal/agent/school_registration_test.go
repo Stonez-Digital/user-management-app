@@ -63,6 +63,16 @@ func TestSchoolRegistrationAgentPassesOnlyAllowListedSchoolProfile(t *testing.T)
 	}
 }
 
+func TestSchoolRegistrationAgentRejectsNilContext(t *testing.T) {
+	agent, err := NewSchoolRegistrationAgent(&fakeProvider{result: validAssessment()}, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := agent.Assess(nil, validInput()); err == nil {
+		t.Fatal("expected nil context to be rejected")
+	}
+}
+
 func TestSchoolRegistrationAgentRejectsOversizedInput(t *testing.T) {
 	provider := &fakeProvider{result: validAssessment()}
 	agent, err := NewSchoolRegistrationAgent(provider, time.Second)

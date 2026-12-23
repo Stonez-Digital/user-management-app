@@ -118,7 +118,7 @@ func TestPostgresSchoolRegistrationAssessmentRLSAndAppendOnly(t *testing.T) {
 				return err
 			}
 			return tx.Create(&fixture.row).Error
-		}).Error; err != nil {
+		}); err != nil {
 			t.Fatalf("seed assessment fixture for school %s: %v", fixture.schoolID, err)
 		}
 	}
@@ -159,7 +159,7 @@ func TestPostgresSchoolRegistrationAssessmentRLSAndAppendOnly(t *testing.T) {
 				return err
 			}
 			return fn(tx)
-		}).Error
+		})
 	}
 	expectDenied := func(tx *gorm.DB, name string, operation func(*gorm.DB) error) error {
 		return tx.Transaction(func(savepoint *gorm.DB) error {
@@ -167,7 +167,7 @@ func TestPostgresSchoolRegistrationAssessmentRLSAndAppendOnly(t *testing.T) {
 				return fmt.Errorf("%s unexpectedly succeeded", name)
 			}
 			return nil
-		}).Error
+		})
 	}
 
 	if err := withSchool(first.ID, func(tx *gorm.DB) error {

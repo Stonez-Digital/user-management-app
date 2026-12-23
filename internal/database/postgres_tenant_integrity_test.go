@@ -70,6 +70,15 @@ func TestPostgresTenantIntegrityMigration(t *testing.T) {
         }
         if !roleExists { continue }
         for _, table := range applicationTables {
+            // Some historical/optional tables are not present in every schema
+            // version. Only check privileges for tables that actually exist.
+            var tableExists bool
+            if err := db.Raw("SELECT to_regclass('public.' || ?) IS NOT NULL", table).Scan(&tableExists).Error; err != nil {
+                t.Fatalf("check whether public.%s exists: %v", table, err)
+            }
+            if !tableExists {
+                continue
+            }
             for _, privilege := range []string{"SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"} {
                 var hasPrivilege bool
                 if err := db.Raw("SELECT has_table_privilege(?, 'public.' || ?, ?)", role, table, privilege).Scan(&hasPrivilege).Error; err != nil {

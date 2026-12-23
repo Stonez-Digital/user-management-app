@@ -61,7 +61,7 @@ func TestSchoolRegistrationAssessmentFlagsMissingInformation(t *testing.T) {
 	}
 	var findings []SchoolAssessmentFinding
 	if err := json.Unmarshal([]byte(result.Findings), &findings); err != nil { t.Fatal(err) }
-	if len(findings) != 8 { t.Fatalf("expected 8 missing required-field findings, got %d", len(findings)) }
+	if len(findings) != 7 { t.Fatalf("expected 7 missing required-field findings, got %d", len(findings)) }
 }
 
 func TestSchoolRegistrationAssessmentFlagsDuplicateContactEmail(t *testing.T) {

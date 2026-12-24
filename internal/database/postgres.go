@@ -904,12 +904,12 @@ func Migrate(db *gorm.DB) error {
                 `CREATE OR REPLACE FUNCTION public.reject_school_registration_assessment_mutation()
                     RETURNS trigger
                     LANGUAGE plpgsql
-                    AS $
+                    AS $$
                     BEGIN
                         RAISE EXCEPTION 'school registration assessments are append-only'
                             USING ERRCODE = '55000';
                     END;
-                    $`,
+                    $$`,
                 "DROP TRIGGER IF EXISTS school_registration_assessments_append_only ON school_registration_assessments",
                 `CREATE TRIGGER school_registration_assessments_append_only
                     BEFORE UPDATE OR DELETE OR TRUNCATE ON school_registration_assessments
